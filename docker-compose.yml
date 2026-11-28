@@ -1,3 +1,4 @@
+# Start the full stack with: docker compose up --build -d
 services:
   permissions:
     build:
@@ -28,4 +29,20 @@ services:
       - "${WEATHER_HOST_PORT:-8088}:8080"
     depends_on:
       - permissions
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: weather-nerd-frontend:local
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      WEATHER_API_BASE_URL: http://weather:8080
+    ports:
+      - "${FRONTEND_HOST_PORT:-3000}:3000"
+    depends_on:
+      - weather
     restart: unless-stopped

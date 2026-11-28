@@ -1,7 +1,10 @@
 # Weather Nerd
 
-Weather Nerd is a Java 25 / Spring Boot application split into two services:
+Weather Nerd includes a Next.js web application and two Java 25 / Spring Boot
+services:
 
+- **Web application** lets people browse the city catalogue and view a city's
+  forecast. Its server-side backend-for-frontend calls the weather API.
 - **Weather service** exposes the customer-facing API, serves a pinned catalogue
   of 95 EU cities, and retrieves and caches forecasts from Open-Meteo.
 - **Permissions service** is an internal service that checks whether the
@@ -15,9 +18,19 @@ in-memory limit of 500 requests per UTC day per running instance.
 
 ## Customer API
 
-The customer-facing API is provided by the weather service. When running with
-Docker Compose, it is available at `http://localhost:8088` by default. Set
-`WEATHER_HOST_PORT` to change the host port.
+The weather service API remains publicly reachable at `http://localhost:8088`
+by default when running with Docker Compose. Set `WEATHER_HOST_PORT` to change
+the host port. The web application is also public at `http://localhost:3000`
+by default; set `FRONTEND_HOST_PORT` to change its host port.
+
+### Web application
+
+Open [http://localhost:3000](http://localhost:3000) to browse the ranked city
+list, filter by city or country, and select a city to see its three-day
+forecast. The Next.js server calls the Java weather API over the Compose
+network using `WEATHER_API_BASE_URL`; forecast requests forward the browser's
+original `User-Agent` to preserve the existing permission behavior. The
+weather API remains independently available on its host port.
 
 ### List supported cities
 
@@ -181,7 +194,10 @@ API rather than the internal permissions endpoint.
 
 ```mermaid
 flowchart LR
-    Customer[Customer] -->|GET /weather/cities| Weather[Weather service]
+    Customer[Customer] -->|Web UI| Frontend[Next.js BFF]
+    Frontend -->|GET /weather/cities| Weather[Weather service]
+    Frontend -->|GET /weather/forecast/:cityId + User-Agent| Weather
+    Customer -->|Direct API access| Weather
     Customer -->|GET /weather/forecast/:cityId| Weather
     Customer -->|GET /weather/nearby/:cityId| Weather
 
@@ -210,6 +226,7 @@ the packaged snapshot.
 - Docker with Docker Compose v2 (`docker compose`)
 - Java 25 and the included Maven Wrapper (`./mvnw`) if building or testing
   outside Docker
+- Node.js 24 or newer and npm if running the frontend outside Docker
 
 No API key is required. The weather service calls the public Open-Meteo API
 when it needs to refresh a forecast.
@@ -240,11 +257,12 @@ To build the images and start both services in one command:
 docker compose up --build -d
 ```
 
-The weather service is available at `http://localhost:8088` by default. Change
-the host port by setting `WEATHER_HOST_PORT`, for example:
+The web application and weather API are available at
+`http://localhost:3000` and `http://localhost:8088` by default. Change either
+host port with `FRONTEND_HOST_PORT` or `WEATHER_HOST_PORT`, for example:
 
 ```bash
-WEATHER_HOST_PORT=8090 docker compose up --build -d
+FRONTEND_HOST_PORT=3001 WEATHER_HOST_PORT=8090 docker compose up --build -d
 ```
 
 View service logs with:
