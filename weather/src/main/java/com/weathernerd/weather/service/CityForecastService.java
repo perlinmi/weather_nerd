@@ -51,12 +51,12 @@ public class CityForecastService {
     }
 
     public WeatherForecastResponse getForecast(String cityId, String originalUserAgent) {
-        City city = catalogue.findById(cityId).orElseThrow(UnknownCityException::new);
+        City city = catalogue.findByIdOrSimilar(cityId).orElseThrow(UnknownCityException::new);
         if (!permissionsClient.isGranted(originalUserAgent, "forecast")) {
             throw new ForecastAccessDeniedException();
         }
 
-        return getForecastAfterAuthorization(city);
+        return getForecastAfterAuthorization(city).withRequestedCityId(cityId);
     }
 
     WeatherForecastResponse getForecastAfterAuthorization(City city) {
@@ -119,6 +119,8 @@ public class CityForecastService {
             ProviderForecast providerForecast = providerClient.fetchForecast(city);
             Instant now = Instant.now(clock);
             WeatherForecastResponse response = new WeatherForecastResponse(
+                    city.cityId(),
+                    city.cityId(),
                     city.city(),
                     city.country(),
                     city.timezone(),

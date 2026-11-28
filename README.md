@@ -55,6 +55,8 @@ An abbreviated response:
 
 ```json
 {
+  "requestedCityId": "berlin",
+  "cityId": "berlin",
   "city": "Berlin",
   "country": "Germany",
   "timezone": "Europe/Berlin",
@@ -79,6 +81,13 @@ An abbreviated response:
   ]
 }
 ```
+
+City IDs are matched case-insensitively. A single insertion, deletion, or
+substitution (Levenshtein distance one) is corrected only when it identifies
+one catalogue city uniquely; an adjacent-character swap by itself is not
+treated as one edit. Otherwise the endpoint returns `404`. The
+`requestedCityId` field preserves the path value, and `cityId` identifies the
+canonical city whose forecast was returned.
 
 `forecast` contains three daily entries. `rainForecast` is returned only for
 city names with fewer than seven Unicode letters; it is omitted for other

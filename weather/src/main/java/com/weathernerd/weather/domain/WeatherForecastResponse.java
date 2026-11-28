@@ -5,6 +5,8 @@ import java.time.Instant;
 import java.util.List;
 
 public record WeatherForecastResponse(
+        String requestedCityId,
+        String cityId,
         String city,
         String country,
         String timezone,
@@ -20,6 +22,29 @@ public record WeatherForecastResponse(
 
     public WeatherForecastResponse withStale(boolean stale) {
         return new WeatherForecastResponse(
-                city, country, timezone, source, fetchedAt, stale, forecast, rainForecast);
+                requestedCityId,
+                cityId,
+                city,
+                country,
+                timezone,
+                source,
+                fetchedAt,
+                stale,
+                forecast,
+                rainForecast);
+    }
+
+    public WeatherForecastResponse withRequestedCityId(String requestedCityId) {
+        return new WeatherForecastResponse(
+                requestedCityId,
+                cityId,
+                city,
+                country,
+                timezone,
+                source,
+                fetchedAt,
+                stale,
+                forecast,
+                rainForecast);
     }
 }

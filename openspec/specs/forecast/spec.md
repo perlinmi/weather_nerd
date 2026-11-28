@@ -8,7 +8,7 @@ Describe forecast access, provider data handling, and forecast responses for sup
 
 ### Requirement: Authorize forecast requests
 
-The weather service MUST check permission for the `forecast` endpoint before requesting forecast data.
+The weather service MUST resolve a forecast city ID to a catalogue city before checking permission, and MUST check permission for the `forecast` endpoint before requesting forecast data.
 
 #### Scenario: Forecast permission is granted
 
@@ -30,8 +30,33 @@ The weather service MUST check permission for the `forecast` endpoint before req
 
 #### Scenario: Forecast city ID is unknown
 
-- **WHEN** a caller requests a forecast for a city ID that does not exactly match a catalogue ID
+- **WHEN** a caller requests a city ID that has no unique catalogue match after case-insensitive lookup and Levenshtein-distance-one matching
 - **THEN** the service returns HTTP 404 with RFC 7807 problem details before checking permission or calling the provider
+
+#### Scenario: Forecast city ID has one clear typo match
+
+- **WHEN** a caller requests a city ID with exactly one catalogue ID at Levenshtein distance one
+- **THEN** the service resolves the request to that catalogue city and continues through the normal permission check and forecast flow
+
+#### Scenario: Adjacent transposition alone is not corrected
+
+- **WHEN** a caller requests a city ID that differs from a catalogue ID only by swapping two adjacent characters and has no other catalogue ID at Levenshtein distance one
+- **THEN** the service returns HTTP 404 with RFC 7807 problem details before checking permission or calling the provider
+
+### Requirement: Identify the requested and resolved forecast city
+
+Every successful forecast response MUST include the requested path value as `requestedCityId` and the canonical catalogue ID as `cityId`.
+
+#### Scenario: Requested ID already matches the canonical ID
+
+- **WHEN** a successful forecast request uses the canonical city ID
+- **THEN** `requestedCityId` and `cityId` both contain that ID
+
+#### Scenario: Requested ID is case-normalized or typo-corrected
+
+- **WHEN** a successful forecast request resolves a case-variant or a unique typo to a catalogue city
+- **THEN** `requestedCityId` contains the original path value
+- **AND** `cityId` contains the resolved city's canonical catalogue ID
 
 ### Requirement: Return a three-day city forecast
 
@@ -91,4 +116,3 @@ The weather service MUST allow at most 500 outbound forecast-provider request at
 - **WHEN** the instance has used its daily provider request allowance
 - **THEN** further provider request attempts are rejected until the UTC date changes
 - **AND** an authorized request with no usable cached forecast returns HTTP 429
-

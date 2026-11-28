@@ -60,6 +60,10 @@ public final class CityCatalogue {
         return cities.stream().filter(city -> city.cityId().equalsIgnoreCase(cityId)).findFirst();
     }
 
+    public Optional<City> findByIdOrSimilar(String cityId) {
+        return CityIdMatcher.findUniqueMatch(cityId, cities);
+    }
+
     private static void validate(Snapshot snapshot) {
         if (snapshot == null
                 || snapshot.source() == null

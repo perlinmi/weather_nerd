@@ -112,6 +112,8 @@ class WeatherApiEndToEndTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         JsonNode body = jsonMapper.readTree(response.getBody());
+        assertThat(body.path("requestedCityId").asText()).isEqualTo(city.cityId());
+        assertThat(body.path("cityId").asText()).isEqualTo(city.cityId());
         assertThat(body.path("forecast")).hasSize(3);
         assertThat(body.path("forecast").get(0).has("precipitationProbability")).isFalse();
         assertThat(body.path("rainForecast")).hasSize(3);
@@ -162,6 +164,62 @@ class WeatherApiEndToEndTest {
     @Test
     void unknownCityIsRejectedBeforeCallingExternalServices() {
         ResponseEntity<String> response = forecast("not-a-city", "Chrome/125.0");
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        WEATHER_PROVIDER.verify(0, anyRequestedFor(anyUrl()));
+        PERMISSIONS_SERVICE.verify(0, anyRequestedFor(anyUrl()));
+    }
+
+    @Test
+    void correctsUniqueCityIdTypoBeforePermissionAndForecastRequests() throws Exception {
+        City city = catalogueCity("valladolid");
+        String userAgent = "Chrome/125.0";
+        grantPermission(userAgent);
+        stubWeather(city);
+
+        ResponseEntity<String> response = forecast("valladollid", userAgent);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        JsonNode body = jsonMapper.readTree(response.getBody());
+        assertThat(body.path("requestedCityId").asText()).isEqualTo("valladollid");
+        assertThat(body.path("cityId").asText()).isEqualTo(city.cityId());
+        PERMISSIONS_SERVICE.verify(1, postRequestedFor(urlPathEqualTo("/permissions/is_granted"))
+                .withHeader(HttpHeaders.USER_AGENT, equalTo(userAgent))
+                .withRequestBody(matchingJsonPath("$.endpoint", equalTo("forecast"))));
+        WEATHER_PROVIDER.verify(1, getRequestedFor(urlPathEqualTo("/v1/dwd-icon"))
+                .withQueryParam("latitude", equalTo(Double.toString(city.latitude())))
+                .withQueryParam("longitude", equalTo(Double.toString(city.longitude())))
+                .withQueryParam("timezone", equalTo(city.timezone())));
+    }
+
+    @Test
+    void reportsOriginalCaseVariantWhenUsingCachedForecast() throws Exception {
+        City city = catalogueCity("thessaloniki");
+        String userAgent = "Chrome/125.0";
+        grantPermission(userAgent);
+        stubWeather(city);
+        forecast("thessalonik", userAgent);
+
+        ResponseEntity<String> response = forecast("THESSALONIKI", userAgent);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        JsonNode body = jsonMapper.readTree(response.getBody());
+        assertThat(body.path("requestedCityId").asText()).isEqualTo("THESSALONIKI");
+        assertThat(body.path("cityId").asText()).isEqualTo(city.cityId());
+    }
+
+    @Test
+    void ambiguousCityIdTypoIsRejectedBeforeCallingExternalServices() {
+        ResponseEntity<String> response = forecast("baris", "Chrome/125.0");
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        WEATHER_PROVIDER.verify(0, anyRequestedFor(anyUrl()));
+        PERMISSIONS_SERVICE.verify(0, anyRequestedFor(anyUrl()));
+    }
+
+    @Test
+    void adjacentCharacterTranspositionIsRejectedBeforeCallingExternalServices() {
+        ResponseEntity<String> response = forecast("ebrlin", "Chrome/125.0");
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         WEATHER_PROVIDER.verify(0, anyRequestedFor(anyUrl()));

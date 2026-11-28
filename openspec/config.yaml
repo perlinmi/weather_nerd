@@ -8,6 +8,9 @@ schema: spec-driven
 #   context: |
 #     Designs and tasks must cover Windows, macOS, and Linux
 #     Write all artifacts in Spanish
+context: |
+  Reconstruct current behavior from the implementation and tests.
+  Treat legacy-specs/ as historical reference, not as the requirements source of truth.
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
