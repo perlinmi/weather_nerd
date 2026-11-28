@@ -4,7 +4,9 @@
 Monorepo with two Spring Boot services:
 - `weather/`: fetches data from public Open-Meteo API and stores it.
 - `permissions/`: internal permission servis who can all weather service
-Specs live in `specs/` (Spec Kit). The contract between the services is `specs/contracts/`.
+Active specifications and planned changes live in `openspec/`. `legacy-specs/`
+contains historical Spec Kit artifacts for reference only; it is not the source
+of truth for current behavior.
 
 ## Stack
 - Java 25 only, Spring Boot 4.x, Maven (parent `pom.xml` with both modules)
@@ -19,9 +21,24 @@ Specs live in `specs/` (Spec Kit). The contract between the services is `specs/c
 - Run locally: `docker compose up -d` then `./mvnw -pl service-a spring-boot:run`
 
 ## Workflow (spec-driven)
-- Update the spec before the code. If code and spec disagree, fix the spec first.
-- Work from `specs/<feature>/tasks.md`, one task at a time, one commit per task.
-- Before writing tests, read `docs/testing.md`. Derive tests from the acceptance criteria in `spec.md`.
+- `openspec/specs/` describes the current system behavior. `openspec/changes/`
+  contains proposed behavior changes; `legacy-specs/` is historical reference
+  only.
+- Before implementing a feature or behavior change, create an OpenSpec change
+  with `openspec new change <name>`. Complete its proposal, spec delta, and
+  tasks; add a design when the implementation needs one. Review and validate
+  the change before coding.
+- Implement from `openspec/changes/<change>/tasks.md`, one task at a time, one
+  commit per task. Keep implementation aligned with the approved change.
+- If code and a baseline spec disagree, investigate before editing either.
+  Correct the baseline only when evidence shows it inaccurately describes
+  current behavior. Put desired behavior changes in an active change; do not
+  rewrite the baseline to describe unimplemented behavior.
+- Before writing tests, read `docs/testing.md` and derive tests from the
+  change's acceptance criteria.
+- After implementation, run relevant tests and validate the change. Archive
+  only when its tasks are complete and behavior is verified; archiving updates
+  the baseline specs.
 
 ## Code conventions
 - Packages: `com.weathernerd.<service>.{api,service,repository,domain,config,exception}`.
